@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>داشبورد الخطة التسويقية 2025/2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style> .hidden{display:none} .tab-active{background:#3b82f6;color:white} </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800">
+
+  <!-- Header -->
+  <header class="bg-indigo-700 text-white p-4 flex items-center justify-between">
+    <div>
+      <h1 class="text-lg font-bold">خطة تسويقية 2025/2026</h1>
+      <div class="text-sm opacity-80">الرسالة التسويقية: <strong id="marketing-message">راحتك تبدأ معنا</strong></div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="btnSaveAll" class="bg-green-500 px-3 py-1 rounded">حفظ</button>
+      <button id="btnReset" class="bg-red-500 px-3 py-1 rounded">إعادة تعيين</button>
+    </div>
+  </header>
+
+  <main class="p-4 max-w-1200 mx-auto grid grid-cols-4 gap-4">
+
+    <!-- Sidebar: Years + Overview quick stats -->
+    <aside class="col-span-1 bg-white rounded shadow p-4 space-y-4">
+      <h2 class="font-bold">السنة</h2>
+      <div id="yearsList" class="space-y-2"></div>
+
+      <hr>
+
+      <h3 class="font-semibold">النظرة العامة</h3>
+      <div class="grid grid-cols-2 gap-2 text-center mt-2">
+        <div class="bg-gray-100 p-3 rounded">
+          <div class="text-sm text-gray-600">إجمالي المهام</div>
+          <div id="statTasks" class="text-xl font-bold">0</div>
+        </div>
+        <div class="bg-gray-100 p-3 rounded">
+          <div class="text-sm text-gray-600">المهام المنجزة</div>
+          <div id="statCompleted" class="text-xl font-bold">0</div>
+        </div>
+        <div class="bg-gray-100 p-3 rounded">
+          <div class="text-sm text-gray-600">التقارير</div>
+          <div id="statReports" class="text-xl font-bold">0</div>
+        </div>
+        <div class="bg-gray-100 p-3 rounded">
+          <div class="text-sm text-gray-600">أحداث الجدول الزمني</div>
+          <div id="statTimeline" class="text-xl font-bold">0</div>
+        </div>
+      </div>
+
+      <hr>
+      <div>
+        <label class="text-sm font-medium">الرسالة التسويقية</label>
+        <input id="msgInput" class="mt-1 w-full border rounded px-2 py-1" value="راحتك تبدأ معنا">
+        <button id="msgSave" class="mt-2 w-full bg-indigo-600 text-white py-1 rounded">حفظ الرسالة</button>
+      </div>
+
+    </aside>
+
+    <!-- Main content: Months and details -->
+    <section class="col-span-3 space-y-4">
+
+      <!-- Years / Months view -->
+      <div id="monthsArea" class="bg-white rounded shadow p-4">
+        <h2 class="font-bold mb-3">الشهور (اختر سنة ثم شهر)</h2>
+        <div id="monthsGrid" class="grid grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- Month Detail -->
+      <div id="monthDetail" class="bg-white rounded shadow p-4 hidden">
+        <div class="flex justify-between items-start">
+          <div>
+            <h3 id="monthTitle" class="text-lg font-bold"></h3>
+            <div class="text-sm text-gray-600" id="monthSubtitle"></div>
+          </div>
+          <div class="flex gap-2">
+            <button id="backToMonths" class="px-3 py-1 border rounded">العودة</button>
+            <button id="saveMonth" class="px-3 py-1 bg-green-500 text-white rounded">حفظ</button>
+          </div>
+        </div>
+
+        <hr class="my-3">
+
+        <!-- Platforms KPIs -->
+        <section class="mb-4">
+          <h4 class="font-semibold mb-2">أداء المنصات</h4>
+          <div class="grid grid-cols-3 gap-3" id="platformsGrid"></div>
+        </section>
+
+        <!-- Events and Budget -->
+        <section class="mb-4">
+          <h4 class="font-semibold mb-2">الأحداث والميزانية</h4>
+          <div class="flex gap-2 mb-2">
+            <input id="eventName" placeholder="اسم الحدث" class="border rounded px-2 py-1 flex-1">
+            <input id="eventDate" type="date" class="border rounded px-2 py-1">
+            <input id="eventCost" placeholder="الميزانية (SAR)" type="number" class="border rounded px-2 py-1 w-40">
+            <button id="addEvent" class="bg-blue-600 text-white px-3 py-1 rounded">أضف حدث</button>
+          </div>
+          <table class="w-full bg-gray-50 rounded" id="eventsTable">
+            <thead class="bg-gray-100"><tr><th class="p-2">الحدث</th><th class="p-2">التاريخ</th><th class="p-2">الميزانية</th><th class="p-2">تحكم</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="mt-2">
+            <label class="text-sm font-medium">ميزانية إجمالية الشهر (SAR)</label>
+            <input id="monthBudget" type="number" class="border rounded px-2 py-1 w-48" placeholder="0">
+          </div>
+        </section>
+
+        <!-- Weeks -->
+        <section>
+          <h4 class="font-semibold mb-2">الأسابيع وخطة المحتوى</h4>
+          <div id="weeksAccordion" class="space-y-3"></div>
+          <div class="mt-3">
+            <button id="addWeek" class="bg-indigo-600 text-white px-3 py-1 rounded">أضف أسبوع</button>
+          </div>
+        </section>
+      </div>
+
+
+      <!-- Tasks & Reports area (like before) -->
+      <div class="bg-white rounded shadow p-4">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold">المهام والتقارير</h3>
+          <div class="flex gap-2">
+            <button id="openTasks" class="px-3 py-1 border rounded">المهام</button>
+            <button id="openReports" class="px-3 py-1 border rounded">التقارير</button>
+          </div>
+        </div>
+
+        <!-- Inline Tasks/Reports preview -->
+        <div id="tasksReportsPreview" class="grid grid-cols-2 gap-4">
+          <div>
+            <h4 class="font-medium">أحدث المهام</h4>
+            <ul id="previewTasks" class="list-disc pl-6 mt-2"></ul>
+          </div>
+          <div>
+            <h4 class="font-medium">أحدث التقارير</h4>
+            <ul id="previewReports" class="list-disc pl-6 mt-2"></ul>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+
+  <!-- Modal-like panels for Tasks and Reports -->
+  <div id="panelTasks" class="fixed inset-0 bg-black/30 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-3xl rounded shadow p-4">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="font-bold">إدارة المهام</h3>
+        <button id="closeTasks" class="px-2 py-1 border rounded">إغلاق</button>
+      </div>
+      <div class="mb-3">
+        <button id="addTaskModal" class="bg-blue-600 text-white px-3 py-1 rounded">+ مهمة جديدة</button>
+      </div>
+      <table class="w-full bg-gray-50 rounded">
+        <thead class="bg-gray-100"><tr><th class="p-2">المهمة</th><th class="p-2">المسؤول</th><th class="p-2">تاريخ</th><th class="p-2">الحالة</th><th class="p-2">الأولوية</th><th class="p-2">تحكم</th></tr></thead>
+        <tbody id="tasksTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="panelReports" class="fixed inset-0 bg-black/30 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-3xl rounded shadow p-4">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="font-bold">التقارير</h3>
+        <button id="closeReports" class="px-2 py-1 border rounded">إغلاق</button>
+      </div>
+      <div class="mb-3">
+        <button id="addReportModal" class="bg-green-600 text-white px-3 py-1 rounded">+ تقرير جديد</button>
+      </div>
+      <div id="reportsContainer" class="space-y-3"></div>
+    </div>
+  </div>
+
+
+<script>
+/* ===== Data model & storage ===== */
+const STORAGE_KEY = "marketing_dashboard_v1";
+let state = {
+  message: "راحتك تبدأ معنا",
+  years: [
+    { year: 2025, months: [] },
+    { year: 2026, months: [] }
+  ],
+  tasks: [],
+  reports: []
+};
+
+// default platforms
+const PLATFORMS = [
+  {key:'tiktok', label:'تيك توك', emoji:'🎵'},
+  {key:'snap', label:'سناب شات', emoji:'👻'},
+  {key:'insta', label:'انستقرام', emoji:'📸'},
+  {key:'wa', label:'واتس اب', emoji:'💬'},
+  {key:'twitter', label:'تويتر', emoji:'🐦'},
+  {key:'website', label:'الموقع', emoji:'🌐'}
+];
+
+function loadState(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(raw) state = JSON.parse(raw);
+  // ensure months exist
+  state.years.forEach(y=>{
+    if(!y.months || y.months.length===0){
+      y.months = Array.from({length:12}).map((_,i)=>createEmptyMonth(i+1));
+    }
+  });
+}
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); updateOverview(); }
+
+function createEmptyMonth(monthNumber){
+  return {
+    month: monthNumber,
+    platforms: PLATFORMS.map(p=>({ key:p.key, followers_delta:0, ctr:0, shares:0, link:'' })),
+    events: [],
+    budget: 0,
+    weeks: [] // each week: {title, goals, content, brand_products, results, dailyPlan: {Mon:...,Tue:...} }
+  };
+}
+
+/* ===== UI elements ===== */
+const yearsList = document.getElementById('yearsList');
+const monthsGrid = document.getElementById('monthsGrid');
+const monthDetail = document.getElementById('monthDetail');
+const monthTitle = document.getElementById('monthTitle');
+const monthSubtitle = document.getElementById('monthSubtitle');
+const backToMonths = document.getElementById('backToMonths');
+const platformsGrid = document.getElementById('platformsGrid');
+const eventsTable = document.querySelector('#eventsTable tbody');
+const addEventBtn = document.getElementById('addEvent');
+const eventName = document.getElementById('eventName');
+const eventDate = document.getElementById('eventDate');
+const eventCost = document.getElementById('eventCost');
+const monthBudgetInput = document.getElementById('monthBudget');
+const weeksAccordion = document.getElementById('weeksAccordion');
+const addWeekBtn = document.getElementById('addWeek');
+
+const statTasks = document.getElementById('statTasks');
+const statCompleted = document.getElementById('statCompleted');
+const statReports = document.getElementById('statReports');
+const statTimeline = document.getElementById('statTimeline');
+const msgInput = document.getElementById('msgInput');
+const msgSave = document.getElementById('msgSave');
+const monthDetailSave = document.getElementById('saveMonth');
+const btnSaveAll = document.getElementById('btnSaveAll');
+const btnReset = document.getElementById('btnReset');
+
+// panels
+const panelTasks = document.getElementById('panelTasks');
+const panelReports = document.getElementById('panelReports');
+const openTasks = document.getElementById('openTasks');
+const openReports = document.getElementById('openReports');
+const closeTasks = document.getElementById('closeTasks');
+const closeReports = document.getElementById('closeReports');
+const addTaskModal = document.getElementById('addTaskModal');
+const tasksTable = document.getElementById('tasksTable');
+const addReportModal = document.getElementById('addReportModal');
+const reportsContainer = document.getElementById('reportsContainer');
+const previewTasks = document.getElementById('previewTasks');
+const previewReports = document.getElementById('previewReports');
+
+loadState();
+renderYears();
+updateOverview();
+
+/* ===== Render years and months ===== */
+function renderYears(){
+  yearsList.innerHTML = '';
+  state.years.forEach((y,yi)=>{
+    const div = document.createElement('div');
+    div.className = 'flex items-center gap-2';
+    div.innerHTML = `<button class="px-3 py-1 border rounded yearBtn" data-year-index="${yi}">${y.year}</button>`;
+    yearsList.appendChild(div);
+  });
+  document.querySelectorAll('.yearBtn').forEach(btn=> btn.addEventListener('click', e=>{
+    const idx = Number(btn.dataset.yearIndex);
+    renderMonths(idx);
+  }));
+}
+
+function renderMonths(yearIndex){
+  monthsGrid.innerHTML='';
+  const months = ['يناير','فبراير','مارس','ابريل','مايو','يونيو','يوليو','اغسطس','سبتمبر','اكتوبر','نوفمبر','ديسمبر'];
+  const y = state.years[yearIndex];
+  y.months.forEach((m,mi)=>{
+    const card = document.createElement('div');
+    card.className='p-3 border rounded bg-white cursor-pointer';
+    card.innerHTML = `<div class="font-medium">${months[mi]}</div><div class="text-sm text-gray-500 mt-1">أحداث: ${m.events.length} • أسابيع: ${m.weeks.length} • ميزانية: ${m.budget||0} SAR</div>`;
+    card.addEventListener('click', ()=> openMonthDetail(yearIndex, mi));
+    monthsGrid.appendChild(card);
+  });
+  // show months area
+  monthDetail.classList.add('hidden');
+  document.getElementById('monthsArea').classList.remove('hidden');
+}
+
+/* ===== Month detail ===== */
+let currentYearIdx = 0, currentMonthIdx = 0;
+function openMonthDetail(yearIdx, monthIdx){
+  currentYearIdx = yearIdx; currentMonthIdx = monthIdx;
+  const m = state.years[yearIdx].months[monthIdx];
+  const months = ['يناير','فبراير','مارس','ابريل','مايو','يونيو','يوليو','اغسطس','سبتمبر','اكتوبر','نوفمبر','ديسمبر'];
+  monthTitle.textContent = `${months[monthIdx]} ${state.years[yearIdx].year}`;
+  monthSubtitle.textContent = `أحداث: ${m.events.length} — أسابيع: ${m.weeks.length}`;
+  // show
+  document.getElementById('monthsArea').classList.add('hidden');
+  monthDetail.classList.remove('hidden');
+  renderPlatforms(m);
+  renderEvents(m);
+  monthBudgetInput.value = m.budget || '';
+  renderWeeks(m);
+}
+
+backToMonths.addEventListener('click', ()=>{
+  monthDetail.classList.add('hidden');
+  document.getElementById('monthsArea').classList.remove('hidden');
+  renderMonths(currentYearIdx);
+});
+
+function renderPlatforms(m){
+  platformsGrid.innerHTML='';
+  m.platforms.forEach((p,pi)=>{
+    const block = document.createElement('div');
+    block.className = 'p-3 border rounded bg-gray-50';
+    block.innerHTML = `
+      <div class="flex justify-between items-center mb-2">
+        <div>
+          <div class="text-sm">${PLATFORMS.find(x=>x.key===p.key).emoji} <strong>${PLATFORMS.find(x=>x.key===p.key).label}</strong></div>
+          <div class="text-xs text-gray-500">المتابعين الجدد: <input data-pl="${pi}" class="plNum border rounded px-1 w-20" value="${p.followers_delta}"></div>
+        </div>
+      </div>
+      <div class="text-xs mt-2">CTR (%) <input data-pl-ctr="${pi}" class="ctrNum border rounded px-1 w-20" value="${p.ctr}"></div>
+      <div class="text-xs mt-2">المشاركات <input data-pl-sh="${pi}" class="shNum border rounded px-1 w-20" value="${p.shares}"></div>
+      <div class="mt-2 text-xs">رابط المنصة <input data-pl-link="${pi}" class="w-full border rounded px-2 py-1" value="${p.link||''}" placeholder="https://..."></div>
+    `;
+    platformsGrid.appendChild(block);
+  });
+  // attach listeners
+  platformsGrid.querySelectorAll('.plNum').forEach(el=> el.addEventListener('input', e=>{
+    const idx = Number(e.target.dataset.pl);
+    state.years[currentYearIdx].months[currentMonthIdx].platforms[idx].followers_delta = Number(e.target.value||0);
+  }));
+  platformsGrid.querySelectorAll('.ctrNum').forEach(el=> el.addEventListener('input', e=>{
+    const idx = Number(e.target.dataset.plCtr);
+    state.years[currentYearIdx].months[currentMonthIdx].platforms[idx].ctr = Number(e.target.value||0);
+  }));
+  platformsGrid.querySelectorAll('.shNum').forEach(el=> el.addEventListener('input', e=>{
+    const idx = Number(e.target.dataset.plSh);
+    state.years[currentYearIdx].months[currentMonthIdx].platforms[idx].shares = Number(e.target.value||0);
+  }));
+  platformsGrid.querySelectorAll('input[data-pl-link]').forEach(el=> el.addEventListener('input', e=>{
+    const idx = Number(e.target.dataset.plLink);
+    state.years[currentYearIdx].months[currentMonthIdx].platforms[idx].link = e.target.value;
+  }));
+}
+
+/* Events */
+function renderEvents(m){
+  eventsTable.innerHTML='';
+  m.events.forEach((ev,ei)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="p-2 border">${ev.name}</td><td class="p-2 border">${ev.date}</td><td class="p-2 border">${ev.cost}</td><td class="p-2 border text-center"><button data-ev="${ei}" class="delEv bg-red-500 text-white px-2 py-1 rounded">حذف</button></td>`;
+    eventsTable.appendChild(tr);
+  });
+  // delete handlers
+  eventsTable.querySelectorAll('.delEv').forEach(btn=> btn.addEventListener('click', e=>{
+    const idx = Number(e.target.dataset.ev);
+    state.years[currentYearIdx].months[currentMonthIdx].events.splice(idx,1);
+    saveState(); renderEvents(state.years[currentYearIdx].months[currentMonthIdx]);
+  }));
+}
+
+addEventBtn.addEventListener('click', ()=>{
+  const name = eventName.value.trim();
+  const date = eventDate.value;
+  const cost = Number(eventCost.value||0);
+  if(!name || !date){ alert('ادخل اسم وتاريخ الحدث'); return; }
+  state.years[currentYearIdx].months[currentMonthIdx].events.push({name, date, cost});
+  eventName.value=''; eventDate.value=''; eventCost.value='';
+  saveState(); renderEvents(state.years[currentYearIdx].months[currentMonthIdx]); renderMonths(currentYearIdx);
+});
+
+monthBudgetInput.addEventListener('input', ()=>{
+  const v = Number(monthBudgetInput.value||0);
+  state.years[currentYearIdx].months[currentMonthIdx].budget = v;
+});
+
+monthDetailSave.addEventListener('click', ()=>{ saveState(); alert('تم حفظ بيانات الشهر'); renderMonths(currentYearIdx); });
+
+/* Weeks and daily plan */
+function renderWeeks(m){
+  weeksAccordion.innerHTML='';
+  m.weeks.forEach((w,wi)=>{
+    const div = document.createElement('div');
+    div.className='border rounded';
+    div.innerHTML = `
+      <div class="p-2 bg-gray-100 flex justify-between items-center cursor-pointer weekHeader"><div class="font-medium">أسبوع ${wi+1}: ${w.title||''}</div><div class="text-sm text-gray-600">عرض/تعديل</div></div>
+      <div class="p-3 weekBody hidden">
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-sm">الأهداف</label><textarea class="w-full border rounded p-2 wkGoals">${w.goals||''}</textarea></div>
+          <div><label class="text-sm">المحتوى</label><textarea class="w-full border rounded p-2 wkContent">${w.content||''}</textarea></div>
+          <div><label class="text-sm">البراند/المنتجات</label><textarea class="w-full border rounded p-2 wkBrand">${w.brand_products||''}</textarea></div>
+          <div><label class="text-sm">النتائج المتوقعة</label><textarea class="w-full border rounded p-2 wkResults">${w.results||''}</textarea></div>
+        </div>
+        <div class="mt-3">
+          <h5 class="font-medium">خطة النشر اليومية</h5>
+          <table class="w-full text-sm mt-2">
+            <thead class="bg-gray-100"><tr><th class="p-2">اليوم</th><th class="p-2">المنصة</th><th class="p-2">المحتوى</th></tr></thead>
+            <tbody>
+              ${renderDailyRows(w.dailyPlan || {})}
+            </tbody>
+          </table>
+        </div>
+        <div class="mt-3 flex gap-2">
+          <button class="saveWeek bg-green-500 text-white px-3 py-1 rounded">حفظ الأسبوع</button>
+          <button class="deleteWeek bg-red-500 text-white px-3 py-1 rounded">حذف الأسبوع</button>
+        </div>
+      </div>
+    `;
+    weeksAccordion.appendChild(div);
+
+    // toggle
+    const header = div.querySelector('.weekHeader');
+    const body = div.querySelector('.weekBody');
+    header.addEventListener('click', ()=> body.classList.toggle('hidden'));
+
+    // save handlers
+    div.querySelector('.saveWeek').addEventListener('click', ()=>{
+      const wobj = {
+        title: w.title,
+        goals: div.querySelector('.wkGoals').value,
+        content: div.querySelector('.wkContent').value,
+        brand_products: div.querySelector('.wkBrand').value,
+        results: div.querySelector('.wkResults').value,
+        dailyPlan: {}
+      };
+      // collect daily rows
+      div.querySelectorAll('table tbody tr').forEach(tr=>{
+        const day = tr.querySelector('[data-day]').dataset.day;
+        const platform = tr.querySelector('.dayPlatform').value;
+        const content = tr.querySelector('.dayContent').value;
+        wobj.dailyPlan[day] = {platform, content};
+      });
+      state.years[currentYearIdx].months[currentMonthIdx].weeks[wi] = wobj;
+      saveState();
+      renderWeeks(state.years[currentYearIdx].months[currentMonthIdx]);
+      renderMonths(currentYearIdx);
+    });
+
+    div.querySelector('.deleteWeek').addEventListener('click', ()=>{
+      if(confirm('حذف الأسبوع؟')){
+        state.years[currentYearIdx].months[currentMonthIdx].weeks.splice(wi,1);
+        saveState(); renderWeeks(state.years[currentYearIdx].months[currentMonthIdx]); renderMonths(currentYearIdx); updateOverview();
+      }
+    });
+  });
+}
+
+function renderDailyRows(dailyPlan){
+  const days = ['الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'];
+  return days.map(day=>{
+    const p = dailyPlan[day] ? dailyPlan[day].platform : '';
+    const c = dailyPlan[day] ? dailyPlan[day].content : '';
+    return `<tr><td class="p-2">${day}</td><td class="p-2"><select class="dayPlatform w-full border rounded">${PLATFORMS.map(pf=>`<option ${pf.key===p?'selected':''} value="${pf.key}">${pf.emoji} ${pf.label}</option>`).join('')}</select></td><td class="p-2"><input class="dayContent w-full border rounded px-2" value="${c}"></td></tr>`;
+  }).join('');
+}
+
+addWeekBtn.addEventListener('click', ()=>{
+  const wobj = {title:'', goals:'', content:'', brand_products:'', results:'', dailyPlan:{}};
+  state.years[currentYearIdx].months[currentMonthIdx].weeks.push(wobj);
+  saveState(); renderWeeks(state.years[currentYearIdx].months[currentMonthIdx]); renderMonths(currentYearIdx);
+});
+
+/* ===== Tasks UI ===== */
+openTasks.addEventListener('click', ()=>{ panelTasks.classList.remove('hidden'); panelTasks.classList.add('flex'); renderTasksModal(); });
+closeTasks.addEventListener('click', ()=>{ panelTasks.classList.add('hidden'); panelTasks.classList.remove('flex'); updateOverview(); });
+
+function renderTasksModal(){
+  tasksTable.innerHTML='';
+  state.tasks.forEach((t,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="p-2 border"><input value="${t.task||''}" class="w-full border rounded px-2"></td>
+      <td class="p-2 border"><input value="${t.responsible||''}" class="w-full border rounded px-2"></td>
+      <td class="p-2 border"><input type="date" value="${t.date||''}" class="w-full border rounded px-2"></td>
+      <td class="p-2 border"><select class="w-full border rounded"><option ${t.status==='Pending'?'selected':''}>Pending</option><option ${t.status==='In Progress'?'selected':''}>In Progress</option><option ${t.status==='Completed'?'selected':''}>Completed</option><option ${t.status==='Overdue'?'selected':''}>Overdue</option></select></td>
+      <td class="p-2 border"><select class="w-full border rounded"><option ${t.priority==='Low'?'selected':''}>Low</option><option ${t.priority==='Medium'?'selected':''}>Medium</option><option ${t.priority==='High'?'selected':''}>High</option></select></td>
+      <td class="p-2 border text-center"><button data-taskdel="${i}" class="bg-red-500 text-white px-2 py-1 rounded">حذف</button></td>`;
+    tasksTable.appendChild(tr);
+    // listeners
+    tr.querySelectorAll('input, select').forEach(el=> el.addEventListener('change', ()=>{
+      const inputs = tr.querySelectorAll('input, select');
+      state.tasks[i] = {
+        task: inputs[0].value, responsible: inputs[1].value, date: inputs[2].value,
+        status: inputs[3].value, priority: inputs[4].value
+      };
+      saveState();
+    }));
+    tr.querySelector(`[data-taskdel="${i}"]`).addEventListener('click', ()=>{
+      state.tasks.splice(i,1); saveState(); renderTasksModal(); updateOverview();
+    });
+  });
+}
+
+addTaskModal.addEventListener('click', ()=>{
+  state.tasks.push({task:'', responsible:'', date:'', status:'Pending', priority:'Low'});
+  saveState(); renderTasksModal(); updateOverview();
+});
+
+/* ===== Reports UI ===== */
+openReports.addEventListener('click', ()=>{ panelReports.classList.remove('hidden'); panelReports.classList.add('flex'); renderReportsPanel(); });
+closeReports.addEventListener('click', ()=>{ panelReports.classList.add('hidden'); panelReports.classList.remove('flex'); updateOverview(); });
+
+function renderReportsPanel(){
+  reportsContainer.innerHTML='';
+  state.reports.forEach((r,i)=>{
+    const div = document.createElement('div');
+    div.className = 'bg-gray-50 p-3 rounded';
+    div.innerHTML = `
+      <input class="w-full border rounded px-2 py-1 mb-2" value="${r.title||''}" placeholder="عنوان التقرير">
+      <textarea class="w-full border rounded px-2 py-1 mb-2">${r.desc||''}</textarea>
+      <div class="flex gap-2">
+        <button data-excel="${i}" class="bg-gray-200 px-2 py-1 rounded">Excel</button>
+        <button data-pdf="${i}" class="bg-gray-200 px-2 py-1 rounded">PDF</button>
+        <button data-word="${i}" class="bg-gray-200 px-2 py-1 rounded">Word</button>
+        <button data-del="${i}" class="bg-red-500 text-white px-2 py-1 rounded ml-auto">حذف</button>
+      </div>
+    `;
+    reportsContainer.appendChild(div);
+
+    // listeners for inputs
+    const inputs = div.querySelectorAll('input, textarea');
+    inputs.forEach(inp=> inp.addEventListener('input', ()=>{
+      state.reports[i].title = div.querySelector('input').value;
+      state.reports[i].desc = div.querySelector('textarea').value;
+      saveState();
+      updateOverview();
+    }));
+    // export handlers
+    div.querySelector(`[data-excel="${i}"]`).addEventListener('click', ()=> exportReportExcel(i));
+    div.querySelector(`[data-pdf="${i}"]`).addEventListener('click', ()=> exportReportPDF(i));
+    div.querySelector(`[data-word="${i}"]`).addEventListener('click', ()=> exportReportWord(i));
+    div.querySelector(`[data-del="${i}"]`).addEventListener('click', ()=> { if(confirm('حذف التقرير؟')){ state.reports.splice(i,1); saveState(); renderReportsPanel(); updateOverview(); } });
+  });
+}
+
+addReportModal.addEventListener('click', ()=>{
+  state.reports.push({title:'', desc:''}); saveState(); renderReportsPanel(); updateOverview();
+});
+
+/* ===== Preview lists ===== */
+function renderPreviewLists(){
+  previewTasks.innerHTML=''; previewReports.innerHTML='';
+  state.tasks.slice(-5).reverse().forEach(t=>{
+    const li = document.createElement('li'); li.textContent = t.task || '(بدون عنوان)'; previewTasks.appendChild(li);
+  });
+  state.reports.slice(-5).reverse().forEach(r=>{
+    const li = document.createElement('li'); li.textContent = r.title || '(بدون عنوان)'; previewReports.appendChild(li);
+  });
+}
+renderPreviewLists();
+
+/* ===== Exports for reports ===== */
+function exportReportExcel(i){
+  const r = state.reports[i];
+  const ws = XLSX.utils.aoa_to_sheet([['Title','Description'], [r.title||'', r.desc||'']]);
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Report');
+  XLSX.writeFile(wb, `${(r.title||'report')}.xlsx`);
+}
+function exportReportPDF(i){
+  const r = state.reports[i];
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:'pt'});
+  doc.setFontSize(18); doc.text(r.title||'Report', 40, 60);
+  doc.setFontSize(12); doc.text((r.desc||''), 40, 100, {maxWidth:500});
+  doc.save(`${(r.title||'report')}.pdf`);
+}
+function exportReportWord(i){
+  const r = state.reports[i];
+  const content = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'></head><body><h1>${r.title||''}</h1><p>${r.desc||''}</p></body></html>`;
+  const blob = new Blob(['\ufeff', content], {type: 'application/msword'});
+  const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `${(r.title||'report')}.doc`; a.click();
+}
+
+/* ===== Overview update ===== */
+function updateOverview(){
+  statTasks.textContent = state.tasks.length;
+  statCompleted.textContent = state.tasks.filter(t=>t.status==='Completed').length;
+  statReports.textContent = state.reports.length;
+  // timeline events total
+  let evCount = 0; state.years.forEach(y=> y.months.forEach(m=> evCount += (m.events||[]).length));
+  statTimeline.textContent = evCount;
+  renderPreviewLists();
+}
+
+/* ===== message save and buttons ===== */
+msgSave.addEventListener('click', ()=>{ state.message = msgInput.value||''; document.getElementById('marketing-message').textContent = state.message; saveState(); });
+
+btnSaveAll.addEventListener('click', ()=>{ saveState(); alert('تم حفظ البيانات'); });
+
+btnReset.addEventListener('click', ()=>{ if(confirm('إعادة تعيين كل البيانات؟')){ localStorage.removeItem(STORAGE_KEY); location.reload(); } });
+
+/* ensure state has months */
+state.years.forEach((y)=>{ if(!y.months || y.months.length===0) y.months = Array.from({length:12}).map((_,i)=>createEmptyMonth(i+1)); });
+saveState();
+
+/* render months for first year by default */
+renderMonths(0);
+
+</script>
+</body>
+</html>
